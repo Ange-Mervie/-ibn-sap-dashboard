@@ -12,6 +12,7 @@ type ManagedUser = {
   email: string;
   role: Role;
   active: boolean;
+  domain: string;
   createdAt: Date | string;
 };
 
@@ -35,6 +36,7 @@ export default function UserManagementTable({
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [domain, setDomain] = useState("");
   const [role, setRole] = useState<Role>("consultant");
   const [busyId, setBusyId] = useState<number | "create" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -59,7 +61,7 @@ export default function UserManagementTable({
     setBusyId("create");
     setError(null);
     try {
-      await send("/api/admin/users", "POST", { name, email, password, role });
+      await send("/api/admin/users", "POST", { name, email, password, role, domain });
       setName("");
       setEmail("");
       setPassword("");
@@ -134,6 +136,10 @@ export default function UserManagementTable({
             <input className={`${fieldClass} mt-1`} type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
           </label>
           <label className="text-sm font-medium text-zinc-700">
+            Domaine d'activité
+            <input className={`${fieldClass} mt-1`} value={domain} onChange={(event) => setDomain(event.target.value)} placeholder="Ex: Finance, Logistique, RH..." />
+          </label>
+          <label className="text-sm font-medium text-zinc-700">
             Mot de passe
             <input className={`${fieldClass} mt-1`} type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} minLength={8} required />
           </label>
@@ -161,6 +167,7 @@ export default function UserManagementTable({
             <thead className="bg-zinc-50 text-xs uppercase tracking-wide text-zinc-500">
               <tr>
                 <th className="px-5 py-3">Utilisateur</th>
+                <th className="px-5 py-3">Domaine</th>
                 <th className="px-5 py-3">Rôle</th>
                 <th className="px-5 py-3">État</th>
                 <th className="px-5 py-3">Créé le</th>
@@ -177,6 +184,13 @@ export default function UserManagementTable({
                     <td className="px-5 py-4">
                       <p className="font-medium text-zinc-900">{user.name}{isCurrentUser ? " (vous)" : ""}</p>
                       <p className="text-zinc-500">{user.email}</p>
+                    </td>
+                    <td className="px-5 py-4">
+                      {user.domain ? (
+                        <span className="text-zinc-700">{user.domain}</span>
+                      ) : (
+                        <span className="text-amber-600 text-sm">Non renseigné</span>
+                      )}
                     </td>
                     <td className="px-5 py-4">
                       <select aria-label={`Rôle de ${user.name}`} disabled={busy || isCurrentUser || isLastActiveAdmin} value={user.role} onChange={(event) => void updateUser(user, { role: event.target.value as Role })} className="rounded-md border border-zinc-300 bg-white px-2 py-1.5 text-sm disabled:bg-zinc-100 disabled:text-zinc-500">

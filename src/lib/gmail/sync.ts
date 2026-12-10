@@ -1,12 +1,23 @@
 ﻿// Orchestration Gmail : sync (list + staging) et dernier état.
 import { db } from "@/db";
-import { emailMessages, syncRuns, type EmailMessage, type SyncRun } from "@/db/schema";
+import { emailMessages, syncRuns, gmailTokens, type EmailMessage, type SyncRun } from "@/db/schema";
 import { GMAIL, isGmailConfigured } from "./config";
 import { listGmailMessages, matchGmailMessage, type FetchLike, type GmailMessage } from "./client";
 import { buildAuthUrl, exchangeCode, refreshAccessToken } from "./oauth";
 import type { GmailTokens } from "./oauth";
+import { eq } from "drizzle-orm";
 
 export type { GmailTokens };
+
+export async function getGmailTokens(): Promise<GmailTokens | null> {
+  const [tokens] = await db.select().from(gmailTokens).where(eq(gmailTokens.id, 1)).limit(1);
+  if (!tokens || !tokens.accessToken) return null;
+  return {
+    accessToken: tokens.accessToken,
+    refreshToken: tokens.refreshToken,
+    expiresIn: tokens.expiry ? Math.floor((tokens.expiry.getTime() - Date.now()) / 1000) : 3600,
+  };
+}
 
 export type GmailSyncResult = {
   outcome: "ok" | "error" | "not_configured";
@@ -70,6 +81,6 @@ export async function lastSync(): Promise<SyncRun | null> {
   return rows[0] ?? null;
 }
 
-export { buildAuthUrl, exchangeCode, refreshAccessToken, GMAIL };
+export { buildAuthUrl, exchangeCode, refreshAccessToken, GMAIL, isGmailConfigured };
 export type { EmailMessage };
 

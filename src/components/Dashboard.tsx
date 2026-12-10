@@ -130,14 +130,15 @@ export default function Dashboard({
             { id: "retards", label: t(locale, "retards"), href: "/manager/retards", icon: CalendarClock, group: t(locale, "supervision") },
             { id: "emails", label: t(locale, "emails"), href: "/emails", icon: Mail, group: t(locale, "account") },
           ]
-        : [
-            { id: "overview", label: t(locale, "myTickets"), href: "/", icon: LayoutDashboard, group: t(locale, "main") },
-            { id: "mes-tickets", label: t(locale, "myTickets"), href: "/consultant/mes-tickets", icon: ClipboardList, group: t(locale, "work") },
-            { id: "echeances", label: t(locale, "myDeadlines"), href: "/consultant/echeances", icon: CalendarClock, group: t(locale, "work") },
-            { id: "historique", label: t(locale, "myHistory"), href: "/consultant/historique", icon: ChartNoAxesCombined, group: t(locale, "work") },
-            { id: "interventions", label: t(locale, "myReports"), href: "/consultant/interventions", icon: ReceiptText, group: t(locale, "work") },
-            { id: "remuneration", label: t(locale, "myPay"), href: "/consultant/remuneration", icon: Wallet, group: t(locale, "work") },
-          ];
+          : [
+              { id: "overview", label: t(locale, "myTickets"), href: "/", icon: LayoutDashboard, group: t(locale, "main") },
+              { id: "mes-tickets", label: t(locale, "myTickets"), href: "/consultant/mes-tickets", icon: ClipboardList, group: t(locale, "work") },
+              { id: "echeances", label: t(locale, "myDeadlines"), href: "/consultant/echeances", icon: CalendarClock, group: t(locale, "work") },
+              { id: "historique", label: t(locale, "myHistory"), href: "/consultant/historique", icon: ChartNoAxesCombined, group: t(locale, "work") },
+              { id: "interventions", label: t(locale, "myReports"), href: "/consultant/interventions", icon: ReceiptText, group: t(locale, "work") },
+              { id: "remuneration", label: t(locale, "myPay"), href: "/consultant/remuneration", icon: Wallet, group: t(locale, "work") },
+              { id: "equipe", label: t(locale, "myTeam"), href: "/consultant/equipe", icon: Users, group: t(locale, "team") },
+            ];
 
   function toggleFilter(dim: DimKey, value: string) {
     const key = dim as keyof Filters;

@@ -218,7 +218,7 @@ export default function Overview({
             <table className="w-full text-sm">
               <thead className="border-b border-zinc-200 text-left text-xs text-zinc-500">
                 <tr>
-                  <th className="px-3 py-2 font-medium">N°</th>
+                  <th className="px-3 py-2 font-medium">Réf</th>
                   <th className="px-3 py-2 font-medium">Description</th>
                   <th className="px-3 py-2 font-medium">Priorité</th>
                   <th className="px-3 py-2 font-medium">Statut</th>

@@ -79,3 +79,39 @@ export function matchGmailMessage(m: GmailMessage): { matched: boolean; reason: 
         : "";
   return { matched, reason };
 }
+
+export async function sendGmailEmail({
+  accessToken,
+  to,
+  subject,
+  html,
+}: {
+  accessToken: string;
+  to: string;
+  subject: string;
+  html: string;
+}): Promise<void> {
+  const raw = [
+    `To: ${to}`,
+    `Subject: ${subject}`,
+    "Content-Type: text/html; charset=utf-8",
+    "",
+    html,
+  ].join("\n");
+
+  const encoded = Buffer.from(raw).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+
+  const res = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ raw: encoded }),
+  });
+
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(`Gmail API error: ${JSON.stringify(err)}`);
+  }
+}

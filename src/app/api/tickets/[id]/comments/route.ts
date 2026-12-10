@@ -1,31 +1,32 @@
 // POST /api/tickets/[id]/comments — ajout d'un commentaire sur un ticket.
-// Exige une session active (AGENT, ADMIN ou MANAGER).
+// Seul le consultant affecté peut commenter.
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { ticketComments, ticketEvents, tickets } from "@/db/schema";
 import { jsonError } from "@/lib/db";
 import { getSession } from "@/lib/auth";
-import { canWriteComments } from "@/lib/access";
+import { sameIdentity } from "@/lib/access";
+import { notifyManagers } from "@/lib/notifications";
 
 type Ctx = { params: Promise<{ id: string }> };
 
 export async function POST(req: Request, { params }: Ctx) {
   const session = await getSession();
   if (!session) return jsonError(401, "Non authentifié. Veuillez vous connecter.");
+  
   const { id } = await params;
-  const [ticket] = await db.select({ id: tickets.id, assignee: tickets.assignee }).from(tickets).where(eq(tickets.id, id));
+  const [ticket] = await db.select({ id: tickets.id, assignee: tickets.assignee, title: tickets.title }).from(tickets).where(eq(tickets.id, id));
   if (!ticket) return jsonError(404, `Ticket introuvable : ${id}`);
-  if (!canWriteComments(session.role, ticket.assignee, session.email)) return jsonError(403, "Accès refusé. Votre rôle ou l'affectation ne permet pas d'ajouter un commentaire.");
 
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return jsonError(400, "Corps JSON invalide.");
+  // Seul le consultant affecté peut ajouter des commentaires
+  if (session.role !== "consultant" || !sameIdentity(ticket.assignee, session.email)) {
+    return jsonError(403, "Seul le consultant affecté peut commenter ce ticket.");
   }
 
-  // L'auteur provient de la session pour éviter l'usurpation d'identité.
+  let body: unknown;
+  try { body = await req.json(); } catch { return jsonError(400, "Corps JSON invalide."); }
+
   const author = session.name;
   const message = String((body as { body?: unknown })?.body ?? "").trim();
   if (!author || !message) return jsonError(400, "Le nom et le commentaire sont obligatoires.");
@@ -40,6 +41,9 @@ export async function POST(req: Request, { params }: Ctx) {
       changedBy: author,
     });
   });
+
+  // Notification au manager
+  await notifyManagers(id, "comment_added", { ticketId: id, author, message });
 
   revalidatePath("/");
   revalidatePath(`/tickets/${id}`);

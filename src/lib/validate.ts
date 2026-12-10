@@ -3,16 +3,22 @@
 import { STATUSES, PRIORITIES, MODULES } from "@/lib/issues";
 
 export type TicketWrite = {
+  title: string;           // NEW: obligatoire
   description: string;
   status: string;
   priority: string;
-  module: string;
+  module: string;          // catégorie (SAP, Odoo, Informatique, etc.)
   raisedBy: string;
   email: string;
-  assignee: string;
+  assignee: string;        // consultant principal
   openDate: string | null;
   closeDate: string | null;
   payment: string;
+  // NEW fields for creation:
+  assignedBy: string;      // manager (rempli côté serveur)
+  assignedAt: string | null;
+  instructions: string;    // consignes manager
+  deadline: string | null; // échéance
 };
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -59,6 +65,7 @@ function commonErrors(raw: Record<string, unknown>): string[] {
 
   if (!validDate(raw.openDate)) errors.push("La date d'ouverture doit être au format AAAA-MM-JJ.");
   if (!validDate(raw.closeDate)) errors.push("La date de clôture doit être au format AAAA-MM-JJ.");
+  if (!validDate(raw.deadline)) errors.push("L'échéance doit être au format AAAA-MM-JJ."); // NEW
 
   const open = asString(raw.openDate);
   const close = asString(raw.closeDate);
@@ -71,6 +78,7 @@ function commonErrors(raw: Record<string, unknown>): string[] {
 
 function normalize(raw: Record<string, unknown>): TicketWrite {
   return {
+    title: asString(raw.title),                              // NEW
     description: asString(raw.description),
     status: asString(raw.status) || "Not Started",
     priority: asString(raw.priority) || "Medium",
@@ -81,18 +89,24 @@ function normalize(raw: Record<string, unknown>): TicketWrite {
     openDate: asString(raw.openDate) || null,
     closeDate: asString(raw.closeDate) || null,
     payment: asString(raw.payment),
+    assignedBy: "",                                          // NEW: rempli côté serveur
+    assignedAt: null,                                        // NEW
+    instructions: asString(raw.instructions) || "",          // NEW
+    deadline: asString(raw.deadline) || null,                // NEW
   };
 }
 
-// Création : champs obligatoires = description + demandeur.
+// Création : champs obligatoires = title + description + demandeur + catégorie.
 export function validateTicketInput(raw: unknown): { data: TicketWrite | null; errors: string[] } {
   if (!raw || typeof raw !== "object") {
     return { data: null, errors: ["Corps de requête invalide (JSON attendu)."] };
   }
   const rec = raw as Record<string, unknown>;
   const errors = commonErrors(rec);
+  if (!asString(rec.title)) errors.push("Le titre est obligatoire.");        // NEW
   if (!asString(rec.description)) errors.push("La description est obligatoire.");
   if (!asString(rec.raisedBy)) errors.push("Le demandeur est obligatoire.");
+  if (!asString(rec.module)) errors.push("La catégorie est obligatoire.");  // NEW
   return { data: errors.length ? null : normalize(rec), errors };
 }
 
@@ -111,6 +125,7 @@ export function validateTicketPatch(raw: unknown): { data: Partial<TicketWrite> 
 
   const data: Partial<TicketWrite> = {};
   const map: (keyof TicketWrite)[] = [
+    "title",                              // NEW
     "description",
     "status",
     "priority",
@@ -121,10 +136,12 @@ export function validateTicketPatch(raw: unknown): { data: Partial<TicketWrite> 
     "openDate",
     "closeDate",
     "payment",
+    "instructions",                       // NEW
+    "deadline",                           // NEW
   ];
   for (const key of map) {
     if (key in rec) {
-      if (key === "openDate" || key === "closeDate") {
+      if (key === "openDate" || key === "closeDate" || key === "deadline") {  // NEW
         data[key] = asString(rec[key]) || null;
       } else {
         data[key] = asString(rec[key]);

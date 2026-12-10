@@ -13,10 +13,10 @@ export default async function Page() {
     <div className="p-6">
       <h1 className="text-xl font-bold mb-4">Mes interventions</h1>
       <table className="w-full border text-sm">
-        <thead><tr><th>Réf</th><th>Objet</th><th>Statut</th><th>Priorité</th></tr></thead>
+        <thead><tr><th>Réf</th><th>Objet</th><th>Statut</th><th>Priorité</th><th>Date interv.</th><th>Paiement</th></tr></thead>
         <tbody>
           {assigned.map((t) => (
-            <tr key={t.id} className="border-t"><td>{t.id}</td><td>{t.description.slice(0,40)}</td><td>{t.status}</td><td>{t.priority}</td></tr>
+            <tr key={t.id} className="border-t"><td>{t.id}</td><td>{t.description.slice(0,40)}</td><td>{t.status}</td><td>{t.priority}</td><td>{t.openDate ? String(t.openDate) : "—"}</td><td>{t.payment || "—"}</td></tr>
           ))}
         </tbody>
       </table>

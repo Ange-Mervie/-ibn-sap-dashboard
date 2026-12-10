@@ -54,7 +54,7 @@ export default async function AdminPage() {
   );
 }
 
-async function UsersContent({ currentUserId }: { currentUserId: number }) {
+  async function UsersContent({ currentUserId }: { currentUserId: number }) {
   let userList;
   try {
     userList = await db
@@ -64,6 +64,7 @@ async function UsersContent({ currentUserId }: { currentUserId: number }) {
         email: users.email,
         role: users.role,
         active: users.active,
+        domain: users.domain,
         createdAt: users.createdAt,
       })
       .from(users)

@@ -5,25 +5,32 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Send, AlertTriangle } from "lucide-react";
 import { STATUSES, PRIORITIES, MODULES } from "@/lib/issues";
+import { t, type Locale } from "@/lib/i18n";
 
 const field =
   "w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-blue-600 focus:outline-none";
 const label = "mb-1 block text-sm font-medium text-zinc-700";
 
-export default function TicketForm() {
+type TicketFormProps = {
+  locale: Locale;
+};
+
+export default function TicketForm({ locale }: TicketFormProps) {
   const router = useRouter();
   const [errors, setErrors] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
+    title: "",
     description: "",
     status: "Not Started",
     priority: "Medium",
     module: "",
     raisedBy: "",
     email: "",
-    assignee: "",
     openDate: "",
     closeDate: "",
+    instructions: "",
+    deadline: "",
   });
 
   const set = (k: keyof typeof form) => (v: string) => setForm((f) => ({ ...f, [k]: v }));
@@ -70,7 +77,23 @@ export default function TicketForm() {
       )}
 
       <div>
-        <label className={label} htmlFor="description">Description *</label>
+        <label className={label} htmlFor="title">
+          {t(locale, "ticketTitle")} *
+        </label>
+        <input
+          id="title"
+          className={field}
+          value={form.title}
+          onChange={(e) => set("title")(e.target.value)}
+          placeholder={t(locale, "ticketTitle")}
+          required
+        />
+      </div>
+
+      <div className="mt-4">
+        <label className={label} htmlFor="description">
+          {t(locale, "ticketDescription")} *
+        </label>
         <textarea
           id="description"
           rows={4}
@@ -84,15 +107,18 @@ export default function TicketForm() {
 
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <div>
-          <label className={label} htmlFor="status">Statut</label>
-          <select id="status" className={field} value={form.status} onChange={(e) => set("status")(e.target.value)}>
-            {STATUSES.map((s) => (
-              <option key={s} value={s}>{s}</option>
+          <label className={label} htmlFor="module">
+            {t(locale, "ticketCategory")} *
+          </label>
+          <select id="module" className={field} value={form.module} onChange={(e) => set("module")(e.target.value)} required>
+            <option value="">{t(locale, "notSpecified")}</option>
+            {MODULES.map((m) => (
+              <option key={m} value={m}>{m}</option>
             ))}
           </select>
         </div>
         <div>
-          <label className={label} htmlFor="priority">Priorité</label>
+          <label className={label} htmlFor="priority">{t(locale, "ticketPriority")}</label>
           <select id="priority" className={field} value={form.priority} onChange={(e) => set("priority")(e.target.value)}>
             {PRIORITIES.map((p) => (
               <option key={p} value={p}>{p}</option>
@@ -100,16 +126,9 @@ export default function TicketForm() {
           </select>
         </div>
         <div>
-          <label className={label} htmlFor="module">Module SAP</label>
-          <select id="module" className={field} value={form.module} onChange={(e) => set("module")(e.target.value)}>
-            <option value="">— Non renseigné —</option>
-            {MODULES.map((m) => (
-              <option key={m} value={m}>{m}</option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label className={label} htmlFor="raisedBy">Demandeur *</label>
+          <label className={label} htmlFor="raisedBy">
+            {t(locale, "raisedBy")} *
+          </label>
           <input
             id="raisedBy"
             className={field}
@@ -120,7 +139,7 @@ export default function TicketForm() {
           />
         </div>
         <div>
-          <label className={label} htmlFor="email">E-mail du demandeur</label>
+          <label className={label} htmlFor="email">{t(locale, "email")}</label>
           <input
             id="email"
             type="email"
@@ -131,17 +150,7 @@ export default function TicketForm() {
           />
         </div>
         <div>
-          <label className={label} htmlFor="assignee">Responsable</label>
-          <input
-            id="assignee"
-            className={field}
-            value={form.assignee}
-            onChange={(e) => set("assignee")(e.target.value)}
-            placeholder="Nom du responsable"
-          />
-        </div>
-        <div>
-          <label className={label} htmlFor="openDate">Date d&apos;ouverture</label>
+          <label className={label} htmlFor="openDate">{t(locale, "ticketOpenDate")}</label>
           <input
             id="openDate"
             type="date"
@@ -151,13 +160,24 @@ export default function TicketForm() {
           />
         </div>
         <div>
-          <label className={label} htmlFor="closeDate">Date de clôture</label>
+          <label className={label} htmlFor="deadline">{t(locale, "ticketDeadline")}</label>
           <input
-            id="closeDate"
+            id="deadline"
             type="date"
             className={field}
-            value={form.closeDate}
-            onChange={(e) => set("closeDate")(e.target.value)}
+            value={form.deadline}
+            onChange={(e) => set("deadline")(e.target.value)}
+          />
+        </div>
+        <div>
+          <label className={label} htmlFor="instructions">{t(locale, "ticketInstructions")}</label>
+          <textarea
+            id="instructions"
+            rows={2}
+            className={field}
+            value={form.instructions}
+            onChange={(e) => set("instructions")(e.target.value)}
+            placeholder="Consignes pour le consultant…"
           />
         </div>
       </div>
@@ -168,13 +188,13 @@ export default function TicketForm() {
           disabled={saving}
           className="flex items-center gap-1.5 rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50"
         >
-          <Send size={15} /> {saving ? "Enregistrement…" : "Créer le ticket"}
+          <Send size={15} /> {saving ? t(locale, "saveChanges") : t(locale, "createTicket")}
         </button>
         <Link
           href="/"
           className="flex items-center gap-1.5 rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-600 hover:bg-zinc-50"
         >
-          <ArrowLeft size={15} /> Retour au tableau de bord
+          <ArrowLeft size={15} /> {t(locale, "cancel")}
         </Link>
       </div>
     </form>

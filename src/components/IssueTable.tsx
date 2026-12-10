@@ -116,7 +116,7 @@ export default function IssueTable({
           <table className="ibn-table w-full">
             <thead>
               <tr>
-                <th onClick={() => toggleSort("id")} className="cursor-pointer select-none">N°{arrow("id")}</th>
+                <th onClick={() => toggleSort("id")} className="cursor-pointer select-none">Réf{arrow("id")}</th>
                 <th>Description</th>
                 <th>Statut</th>
                 <th onClick={() => toggleSort("priority")} className="cursor-pointer select-none">Priorité{arrow("priority")}</th>

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import SessionControls from "@/components/SessionControls";
 import TicketForm from "@/components/TicketForm";
 import Link from "next/link";
+import { getLocale } from "@/lib/locale";
 
 export const instant = false;
 
@@ -13,6 +14,7 @@ export default async function DemoTicketsPage() {
 
   const last = await lastSync();
   const syncNote = last ? { outcome: last.outcome, detail: last.detail } : null;
+  const locale = await getLocale();
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-8">
@@ -28,7 +30,7 @@ export default async function DemoTicketsPage() {
         L&apos;intégration Gmail reste en mode non configuré pour la démo.
       </p>
       <div className="mt-5">
-        <TicketForm />
+        <TicketForm locale={locale} />
       </div>
       {syncNote && (
         <div className="mt-5 rounded-lg border border-zinc-200 bg-white p-4 text-sm text-zinc-700 shadow-sm">

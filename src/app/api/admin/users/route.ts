@@ -14,6 +14,7 @@ const SAFE_FIELDS = {
   email: users.email,
   role: users.role,
   active: users.active,
+  domain: users.domain,
   createdAt: users.createdAt,
   updatedAt: users.updatedAt,
 };
@@ -44,6 +45,7 @@ export async function POST(req: Request) {
   const email = typeof raw.email === "string" ? raw.email.trim().toLowerCase() : "";
   const password = typeof raw.password === "string" ? raw.password : "";
   const role = typeof raw.role === "string" ? raw.role : "consultant";
+  const domain = typeof raw.domain === "string" ? raw.domain.trim() : "";
 
   const errors: string[] = [];
   if (name.length < 2) errors.push("Le nom doit contenir au moins 2 caractères.");
@@ -73,6 +75,7 @@ export async function POST(req: Request) {
     passwordHash,
     role: role as Role,
     active: true,
+    domain,
   });
 
   const id = (result as { insertId?: number })?.insertId;

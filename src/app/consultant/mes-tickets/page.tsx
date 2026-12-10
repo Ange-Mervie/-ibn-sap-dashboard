@@ -16,10 +16,10 @@ export default async function Page() {
       <section>
         <h2 className="font-semibold mb-2">Tickets créés par moi ({created.length})</h2>
         <table className="w-full border text-sm">
-          <thead><tr><th>Réf</th><th>Objet</th><th>Statut</th><th>Priorité</th><th>Responsable</th></tr></thead>
+          <thead><tr><th>Réf</th><th>Objet</th><th>Statut</th><th>Priorité</th></tr></thead>
           <tbody>
             {created.map((t) => (
-              <tr key={t.id} className="border-t"><td>{t.id}</td><td>{t.description.slice(0,40)}</td><td>{t.status}</td><td>{t.priority}</td><td>{t.assignee || "—"}</td></tr>
+              <tr key={t.id} className="border-t"><td>{t.id}</td><td>{t.description.slice(0,40)}</td><td>{t.status}</td><td>{t.priority}</td></tr>
             ))}
           </tbody>
         </table>
@@ -27,10 +27,10 @@ export default async function Page() {
       <section>
         <h2 className="font-semibold mb-2">Tickets qui me sont affectés ({assigned.length})</h2>
         <table className="w-full border text-sm">
-          <thead><tr><th>Réf</th><th>Objet</th><th>Statut</th><th>Priorité</th><th>Module</th></tr></thead>
+          <thead><tr><th>Réf</th><th>Objet</th><th>Statut</th><th>Priorité</th></tr></thead>
           <tbody>
             {assigned.map((t) => (
-              <tr key={t.id} className="border-t"><td>{t.id}</td><td>{t.description.slice(0,40)}</td><td>{t.status}</td><td>{t.priority}</td><td>{t.module}</td></tr>
+              <tr key={t.id} className="border-t"><td>{t.id}</td><td>{t.description.slice(0,40)}</td><td>{t.status}</td><td>{t.priority}</td></tr>
             ))}
           </tbody>
         </table>

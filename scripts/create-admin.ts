@@ -112,6 +112,8 @@ async function main() {
     process.exit(1);
   }
 
+  const domain = await prompt("Domaine d'activité (optionnel) : ");
+
   console.log("\nCréation du compte en cours...");
 
   const passwordHash = await hashPassword(password);
@@ -121,6 +123,7 @@ async function main() {
     passwordHash,
     role: "admin",
     active: true,
+    domain,
   });
 
   console.log(`\n✅ Compte ADMIN créé avec succès !`);

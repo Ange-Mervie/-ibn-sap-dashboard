@@ -12,6 +12,11 @@ export default async function HomePage() {
   const session = await getSession();
   if (!session) redirect("/login?from=%2F");
 
+  // Rediriger les consultants vers leur espace dédié
+  if (session.role === "consultant") {
+    redirect("/consultant/mes-tickets");
+  }
+
   await connection();
 
   const [data, last, locale] = await Promise.all([

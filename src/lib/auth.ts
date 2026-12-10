@@ -200,7 +200,7 @@ export async function deleteSession(): Promise<void> {
 // ============================================================
 
 export function canWrite(role: Role | undefined): boolean {
-  return role === "admin" || role === "manager";
+  return role === "admin"; // Seul l'admin crée les tickets
 }
 
 export function canAdmin(role: Role | undefined): boolean {

@@ -126,6 +126,7 @@ export const users = mysqlTable(
     passwordHash: varchar("password_hash", { length: 255 }).notNull(),
     role: mysqlEnum("role", ROLES).notNull().default("consultant"),
     active: boolean("active").notNull().default(true),
+    domain: varchar("domain", { length: 100 }).notNull().default(""),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow().onUpdateNow(),
   },
@@ -142,22 +143,27 @@ export type NewUser = typeof users.$inferInsert;
 export const tickets = mysqlTable(
   "tickets",
   {
-    id: varchar("id", { length: 32 }).primaryKey(), // "11" (Excel) ou "SAP-2026-0001"
+    id: varchar("id", { length: 32 }).primaryKey(),
+    title: varchar("title", { length: 255 }).notNull().default(""),
     description: text("description").notNull(),
     status: mysqlEnum("status", STATUTS).notNull().default("Not Started"),
     priority: mysqlEnum("priority", PRIORITES).notNull().default("Medium"),
     module: varchar("module", { length: 50 }).notNull().default(""),
     raisedBy: varchar("raised_by", { length: 100 }).notNull(),
     email: varchar("email", { length: 150 }).notNull().default(""),
-      assignee: varchar("assignee", { length: 100 }).notNull().default(""),
-      createdBy: varchar("created_by", { length: 100 }).notNull().default(""),
+    assignee: varchar("assignee", { length: 100 }).notNull().default(""),
+    createdBy: varchar("created_by", { length: 100 }).notNull().default(""),
     openDate: date("open_date"),
     closeDate: date("close_date"),
     payment: varchar("payment", { length: 50 }).notNull().default(""),
-    comments: text("comments"), // legacy Excel (lecture seule)
+    comments: text("comments"),
     source: mysqlEnum("source", SOURCES).notNull().default("form"),
-    gmailMessageId: varchar("gmail_message_id", { length: 100 }), // UNIQUE si présent
+    gmailMessageId: varchar("gmail_message_id", { length: 100 }),
     gmailThreadId: varchar("gmail_thread_id", { length: 100 }).notNull().default(""),
+    assignedBy: varchar("assigned_by", { length: 100 }).notNull().default(""),
+    assignedAt: timestamp("assigned_at"),
+    instructions: text("instructions").notNull().default(""),
+    deadline: date("deadline"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow().onUpdateNow(),
   },
@@ -165,8 +171,32 @@ export const tickets = mysqlTable(
     uniqueIndex("tickets_gmail_msg_uid").on(t.gmailMessageId),
     index("tickets_status").on(t.status),
     index("tickets_priority").on(t.priority),
+    index("tickets_assignee").on(t.assignee),
+    index("tickets_created_by").on(t.createdBy),
   ]
 );
+
+// --- affectation multiple consultants ---
+export const ticketAssignees = mysqlTable(
+  "ticket_assignees",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    ticketId: varchar("ticket_id", { length: 32 })
+      .notNull()
+      .references(() => tickets.id),
+    consultantEmail: varchar("consultant_email", { length: 150 })      .notNull()      .references(() => users.email),
+    assignedBy: varchar("assigned_by", { length: 150 }).notNull(),
+    assignedAt: timestamp("assigned_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("ticket_assignees_ticket").on(t.ticketId),
+    index("ticket_assignees_consultant").on(t.consultantEmail),
+    uniqueIndex("ticket_assignees_unique").on(t.ticketId, t.consultantEmail),
+  ]
+);
+
+export type TicketAssignee = typeof ticketAssignees.$inferSelect;
+export type NewTicketAssignee = typeof ticketAssignees.$inferInsert;
 
 // --- commentaires ajoutés dans l'application ---
 export const ticketComments = mysqlTable("ticket_comments", {
@@ -270,7 +300,22 @@ export type TicketComment = typeof ticketComments.$inferSelect;
 export type EmailMessage = typeof emailMessages.$inferSelect;
 export type SyncRun = typeof syncRuns.$inferSelect;
 
-export const notifications = mysqlTable('notifications', { id: int('id').autoincrement().primaryKey(), userId: int('user_id').notNull(), type: varchar('type', { length: 50 }).notNull(), message: text('message').notNull(), read: boolean('read').notNull().default(false), createdAt: timestamp('created_at').notNull().defaultNow() });
+export const notifications = mysqlTable(
+  'notifications',
+  {
+    id: int('id').autoincrement().primaryKey(),
+    userId: int('user_id').notNull(),
+    type: varchar('type', { length: 50 }).notNull(),
+    message: text('message').notNull(),
+    read: boolean('read').notNull().default(false),
+    ticketId: varchar('ticket_id', { length: 32 }).references(() => tickets.id),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    index('notifications_user').on(t.userId),
+    index('notifications_read').on(t.read),
+  ]
+);
 export type Notification = typeof notifications.$inferSelect;
 
 

@@ -15,6 +15,7 @@ const SAFE_FIELDS = {
   email: users.email,
   role: users.role,
   active: users.active,
+  domain: users.domain,
   createdAt: users.createdAt,
   updatedAt: users.updatedAt,
 };
@@ -36,7 +37,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
   }
 
   const raw = body as Record<string, unknown>;
-  const updates: Partial<{ role: Role; active: boolean; name: string }> = {};
+  const updates: Partial<{ role: Role; active: boolean; name: string; domain: string }> = {};
   const errors: string[] = [];
 
   if ("role" in raw) {
@@ -56,6 +57,10 @@ export async function PATCH(req: Request, { params }: Ctx) {
     const name = String(raw.name).trim();
     if (name.length < 2) errors.push("Le nom doit contenir au moins 2 caractères.");
     else updates.name = name;
+  }
+
+  if ("domain" in raw) {
+    updates.domain = String(raw.domain).trim();
   }
 
   if (errors.length > 0) return jsonError(400, "Données invalides.", errors);

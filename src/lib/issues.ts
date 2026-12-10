@@ -18,6 +18,11 @@ export const PRIORITIES = ["Critical", "High", "Medium", "Low"] as const;
 
 // Modules SAP de référence (feuille "Key - Do Not Delete" du classeur)
 export const MODULES = [
+  "SAP",
+  "Odoo",
+  "Informatique",
+  "Développement",
+  "Réseau",
   "Bank",
   "Bank Treso",
   "FI_AA",

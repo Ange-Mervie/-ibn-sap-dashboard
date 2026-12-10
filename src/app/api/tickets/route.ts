@@ -1,13 +1,14 @@
 ﻿// GET : liste des tickets (ADMIN / MANAGER : tous · AGENT : les siens)
-// POST : création d'un ticket dans MySQL.
+// POST : création d'un ticket dans MySQL (ADMIN ONLY).
 // Numéro lisible SAP-YYYY-NNNN généré via la table ticket_counters (sans collision).
 import { eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { tickets, ticketCounters, ticketEvents, type Ticket } from "@/db/schema";
 import { jsonError } from "@/lib/db";
-import { getSession, canWrite } from "@/lib/auth";
+import { getSession } from "@/lib/auth";
 import { validateTicketInput } from "@/lib/validate";
+import { notifyManagers } from "@/lib/notifications";
 
 // GET /api/tickets — liste des tickets accessibles à la session.
 export async function GET() {
@@ -34,7 +35,7 @@ export async function GET() {
 export async function POST(req: Request) {
   const session = await getSession();
   if (!session) return jsonError(401, "Non authentifié. Veuillez vous connecter.");
-  if (!canWrite(session.role)) return jsonError(403, "Accès refusé. Votre rôle ne permet pas la création de tickets.");
+  if (session.role !== "admin") return jsonError(403, "Seul l'administrateur peut créer des tickets.");
 
   let body: unknown;
   try {
@@ -62,18 +63,23 @@ export async function POST(req: Request) {
         .insert(tickets)
         .values({
           id,
+          title: data.title,                    // NEW
           description: data.description,
-          status: data.status as Ticket["status"],
+          status: "Not Started",                // "En attente d'affectation"
           priority: data.priority as Ticket["priority"],
           module: data.module,
           raisedBy: data.raisedBy,
           email: data.email,
-          assignee: data.assignee,
-          createdBy: session.email,
-          openDate: data.openDate ? new Date(data.openDate + "T00:00:00") : null,
+          assignee: "",                         // vide à la création
+          createdBy: session.email,             // admin créateur
+          openDate: data.openDate ? new Date(data.openDate + "T00:00:00") : new Date(),
           closeDate: data.closeDate ? new Date(data.closeDate + "T00:00:00") : null,
           payment: data.payment,
           source: "form",
+          assignedBy: "",                       // NEW
+          assignedAt: null,                     // NEW
+          instructions: data.instructions,      // NEW
+          deadline: data.deadline ? new Date(data.deadline + "T00:00:00") : null, // NEW
         })
         .execute();
       if (row.affectedRows === 0) throw new Error("insertion sans effet");
@@ -89,6 +95,13 @@ export async function POST(req: Request) {
       const [saved] = await tx.select().from(tickets).where(eq(tickets.id, id));
       if (!saved) throw new Error("ticket relu introuvable après insertion");
       return saved;
+    });
+
+    // Notification aux managers
+    await notifyManagers(ticket.id, "ticket_created", {
+      ticketId: ticket.id,
+      title: ticket.title,
+      priority: ticket.priority,
     });
 
     revalidatePath("/");

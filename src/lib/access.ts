@@ -55,3 +55,23 @@ export function canReadTicket(role: WorkspaceRole, assignee: string, email: stri
 export function canCreateReports(role: WorkspaceRole, assignee: string, email: string): boolean {
   return role === "admin" || (role === "consultant" && sameIdentity(assignee, email));
 }
+
+export function canAssignTickets(role: WorkspaceRole): boolean {
+  return role === "admin" || role === "manager";
+}
+
+export function canChangeStatus(role: WorkspaceRole, assignee: string, email: string): boolean {
+  // Admin/Manager: always
+  if (role === "admin" || role === "manager") return true;
+  // Consultant: only their tickets, and only In Progress -> Completed
+  return role === "consultant" && sameIdentity(assignee, email);
+}
+
+export function canViewAssignees(role: WorkspaceRole): boolean {
+  return role === "admin" || role === "manager";
+}
+
+export function canAddComment(role: WorkspaceRole, assignee: string, email: string): boolean {
+  // Consultant on their tickets, Manager/Admin for supervision
+  return role === "admin" || role === "manager" || (role === "consultant" && sameIdentity(assignee, email));
+}
