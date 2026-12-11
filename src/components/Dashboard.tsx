@@ -1,41 +1,34 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  BarChart3,
   Bell,
   CalendarClock,
-  ChartNoAxesCombined,
-  ClipboardList,
-  FolderKanban,
-  LayoutDashboard,
   Mail,
   Menu,
   PlusCircle,
-  ReceiptText,
   RotateCcw,
   SlidersHorizontal,
-  UserCog,
-  Users,
-  Wallet,
   X,
 } from "lucide-react";
 import type { IssueData, DimKey, Filters } from "@/lib/issues";
 import { applyFilters, filterChips, isOpen, EMPTY_FILTERS, NO_VALUE, NO_VALUE_DISPLAY } from "@/lib/issues";
 import { t, type Locale } from "@/lib/i18n";
+import { LocaleProvider } from "@/lib/locale-context";
+import { navItems as buildNavItems } from "@/lib/nav";
 import Banner from "./Banner";
 import SessionControls from "./SessionControls";
-import Sidebar, { type NavItem } from "./Sidebar";
+import Sidebar from "./Sidebar";
 import AdminHome from "./AdminHome";
 import ManagerHome from "./ManagerHome";
 import ConsultantHome from "./ConsultantHome";
 import IssueTable from "./IssueTable";
 import Analysis from "./Analysis";
 
-const ALL_MODULES = "Tous les modules";
-const ALL_PAYMENTS = "Tous les statuts de paiement";
+const ALL_MODULES = { fr: "Tous les modules", en: "All modules" };
+const ALL_PAYMENTS = { fr: "Tous les statuts de paiement", en: "All payment statuses" };
 
 type SessionUser = { name: string; email: string; role: string };
 
@@ -91,13 +84,13 @@ export default function Dashboard({
     if (critical.length) {
       items.push({
         id: "crit",
-        title: `${critical.length} ticket(s) Critical ouvert(s)`,
-        body: "À traiter en priorité.",
-        href: "/?section=tracking",
+        title: locale === "fr" ? `${critical.length} ticket(s) Critical ouvert(s)` : `${critical.length} open Critical ticket(s)`,
+        body: locale === "fr" ? "À traiter en priorité." : "Handle first.",
+        href: "/#tracking",
       });
     }
     return items;
-  }, [user.role, visibleIssues]);
+  }, [user.role, visibleIssues, locale]);
 
   const canCreateTickets = user.role === "admin" || user.role === "manager";
   const canAccessGmail = user.role === "admin";
@@ -107,38 +100,27 @@ export default function Dashboard({
     return dates.length ? `${dates[0].slice(0, 10)} → ${dates[dates.length - 1].slice(0, 10)}` : "—";
   }, [data.issues]);
 
-  const navItems: NavItem[] =
-    user.role === "admin"
-      ? [
-          { id: "overview", label: t(locale, "overview"), href: "/", icon: LayoutDashboard, group: t(locale, "main") },
-          { id: "tracking", label: t(locale, "tracking"), href: "/", icon: ClipboardList, group: t(locale, "main") },
-          { id: "analysis", label: t(locale, "analysis"), href: "/", icon: ChartNoAxesCombined, group: t(locale, "main") },
-          { id: "tickets", label: t(locale, "tickets"), href: "/tickets", icon: FolderKanban, group: t(locale, "management") },
-          { id: "users", label: t(locale, "users"), href: "/admin", icon: Users, group: t(locale, "management") },
-          { id: "reports", label: t(locale, "reports"), href: "/admin/rapports", icon: ReceiptText, group: t(locale, "management") },
-          { id: "payments", label: t(locale, "payments"), href: "/admin/payments", icon: Wallet, group: t(locale, "management") },
-          { id: "assignation", label: t(locale, "assignation"), href: "/manager/assignation", icon: UserCog, group: t(locale, "management") },
-          { id: "emails", label: t(locale, "emails"), href: "/emails", icon: Mail, group: t(locale, "account") },
-        ]
-      : user.role === "manager"
-        ? [
-            { id: "overview", label: t(locale, "overview"), href: "/", icon: LayoutDashboard, group: t(locale, "main") },
-            { id: "tracking", label: t(locale, "tracking"), href: "/", icon: ClipboardList, group: t(locale, "main") },
-            { id: "analysis", label: t(locale, "analysis"), href: "/", icon: ChartNoAxesCombined, group: t(locale, "main") },
-            { id: "agents", label: t(locale, "agentTracking"), href: "/manager/consultants", icon: Users, group: t(locale, "supervision") },
-            { id: "paiements", label: t(locale, "agentPayments"), href: "/manager/paiements", icon: BarChart3, group: t(locale, "supervision") },
-            { id: "retards", label: t(locale, "retards"), href: "/manager/retards", icon: CalendarClock, group: t(locale, "supervision") },
-            { id: "emails", label: t(locale, "emails"), href: "/emails", icon: Mail, group: t(locale, "account") },
-          ]
-          : [
-              { id: "overview", label: t(locale, "myTickets"), href: "/", icon: LayoutDashboard, group: t(locale, "main") },
-              { id: "mes-tickets", label: t(locale, "myTickets"), href: "/consultant/mes-tickets", icon: ClipboardList, group: t(locale, "work") },
-              { id: "echeances", label: t(locale, "myDeadlines"), href: "/consultant/echeances", icon: CalendarClock, group: t(locale, "work") },
-              { id: "historique", label: t(locale, "myHistory"), href: "/consultant/historique", icon: ChartNoAxesCombined, group: t(locale, "work") },
-              { id: "interventions", label: t(locale, "myReports"), href: "/consultant/interventions", icon: ReceiptText, group: t(locale, "work") },
-              { id: "remuneration", label: t(locale, "myPay"), href: "/consultant/remuneration", icon: Wallet, group: t(locale, "work") },
-              { id: "equipe", label: t(locale, "myTeam"), href: "/consultant/equipe", icon: Users, group: t(locale, "team") },
-            ];
+  const navItems = buildNavItems(user.role, locale);
+
+  useEffect(() => {
+    const sections = new Set(navItems.filter((i) => i.section).map((i) => i.id));
+    function scrollToHash() {
+      const hash = window.location.hash.replace("#", "");
+      if (sections.has(hash)) {
+        setActiveSection(hash);
+        requestAnimationFrame(() =>
+          document.getElementById(hash)?.scrollIntoView({ behavior: "smooth", block: "start" })
+        );
+      }
+    }
+    const timer = window.setTimeout(scrollToHash, 60);
+    window.addEventListener("hashchange", scrollToHash);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("hashchange", scrollToHash);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function toggleFilter(dim: DimKey, value: string) {
     const key = dim as keyof Filters;
@@ -157,10 +139,14 @@ export default function Dashboard({
   }
 
   function handleNavSelect(id: string, href: string) {
-    if (id === "overview" || id === "tracking" || id === "analysis") {
+    const item = navItems.find((i) => i.id === id);
+    if (item?.section) {
       setActiveSection(id);
       setNavOpen(false);
-      requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }));
+      window.history.replaceState(null, "", `#${id}`);
+      requestAnimationFrame(() =>
+        document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" })
+      );
       return;
     }
     router.push(href);
@@ -175,6 +161,7 @@ export default function Dashboard({
   const roleLabel = t(locale, (`role_${user.role}` as "role_admin"));
 
   return (
+    <LocaleProvider locale={locale}>
     <div className="min-h-screen bg-[var(--ibn-bg)]">
       <Sidebar
         items={navItems}
@@ -281,10 +268,16 @@ export default function Dashboard({
           title={t(locale, "overview")}
           subtitle={
             user.role === "admin"
-              ? "Supervision complète des incidents SAP : volume, priorités, modules, délais et qualité des données."
+              ? locale === "fr"
+                ? "Supervision complète des incidents SAP : volume, priorités, modules, délais et qualité des données."
+                : "Full SAP incident supervision: volume, priorities, modules, delays and data quality."
               : user.role === "manager"
-                ? "Pilotage de l'équipe : charge, affectations, retards et qualité des interventions."
-                : "Votre espace de travail : tickets assignés, échéances et interventions."
+                ? locale === "fr"
+                  ? "Pilotage de l'équipe : charge, affectations, retards et qualité des interventions."
+                  : "Team management: workload, assignments, delays and intervention quality."
+                : locale === "fr"
+                  ? "Votre espace de travail : tickets assignés, échéances et interventions."
+                  : "Your workspace: assigned tickets, deadlines and interventions."
           }
           meta={[
             { label: t(locale, "dataPeriod"), value: period },
@@ -317,8 +310,8 @@ export default function Dashboard({
                 onChange={(e) => setFilters((f) => ({ ...f, module: e.target.value }))}
                 className="ibn-select w-auto min-w-[150px]"
               >
-                <option value="">{ALL_MODULES}</option>
-                <option value={NO_VALUE}>{NO_VALUE_DISPLAY}</option>
+                <option value="">{ALL_MODULES[locale]}</option>
+                <option value={NO_VALUE}>{locale === "fr" ? NO_VALUE_DISPLAY : "Not specified"}</option>
                 {modules.map((m) => (
                   <option key={m} value={m}>{m}</option>
                 ))}
@@ -329,7 +322,7 @@ export default function Dashboard({
                 onChange={(e) => setFilters((f) => ({ ...f, payment: e.target.value }))}
                 className="ibn-select w-auto min-w-[150px]"
               >
-                <option value="">{ALL_PAYMENTS}</option>
+                <option value="">{ALL_PAYMENTS[locale]}</option>
                 <option value={NO_VALUE_DISPLAY}>{NO_VALUE_DISPLAY}</option>
                 {payments.map((p) => (
                   <option key={p} value={p}>{p}</option>
@@ -382,14 +375,15 @@ export default function Dashboard({
               />
             </section>
 
-            <section id="tracking" className="scroll-mt-24">
-              <IssueTable issues={filtered} onReset={resetFilters} filtersActive={filtersActive} />
-            </section>
+            {user.role !== "manager" && (
+              <section id="tracking" className="scroll-mt-24">
+                <IssueTable issues={filtered} onReset={resetFilters} filtersActive={filtersActive} />
+              </section>
+            )}
 
             <section id="analysis" className="scroll-mt-24">
               <Analysis
                 issues={filtered}
-                controls={data.controls}
                 charts={charts}
                 filters={filters}
                 onToggle={toggleFilter}
@@ -404,5 +398,6 @@ export default function Dashboard({
         </main>
       </div>
     </div>
+    </LocaleProvider>
   );
 }

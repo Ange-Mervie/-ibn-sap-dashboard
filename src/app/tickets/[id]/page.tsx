@@ -339,9 +339,11 @@ export default async function TicketDetailPage({ params }: PageProps) {
 
         {canCreateReport && (
           <section className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-6">
-            <h2 className="mb-5 text-lg font-bold">Compte rendu d'intervention</h2>
+            <h2 className="mb-5 text-lg font-bold">{locale === "fr" ? "Compte rendu d'intervention" : "Intervention report"}</h2>
             <p className="mb-4 text-sm text-zinc-500">
-              Déclarez l'intervention réalisée sur ce ticket. Le compte rendu est enregistré puis, après soumission, transmis au manager pour validation.
+              {locale === "fr"
+                ? "Déclarez l'intervention réalisée sur ce ticket. Le compte rendu est enregistré puis, après soumission, transmis au manager pour validation."
+                : "Report the intervention performed on this ticket. The report is recorded and, once submitted, sent to the manager for validation."}
             </p>
             <ReportForm ticketId={ticket.id} agentEmail={session.email} />
           </section>
@@ -349,14 +351,14 @@ export default async function TicketDetailPage({ params }: PageProps) {
 
         {canAssign && submittedReports[0] && (
           <section className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-6">
-            <h2 className="mb-5 text-lg font-bold">Évaluation du travail</h2>
+            <h2 className="mb-5 text-lg font-bold">{locale === "fr" ? "Évaluation du travail" : "Work evaluation"}</h2>
             <EvaluationForm ticketId={ticket.id} reportId={String(submittedReports[0].id)} agentId={submittedReports[0].agentId} />
           </section>
         )}
 
         {canAssign && submittedReports[0] && (
           <section className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-6">
-            <h2 className="mb-5 text-lg font-bold">Suivi des paiements</h2>
+            <h2 className="mb-5 text-lg font-bold">{locale === "fr" ? "Suivi des paiements" : "Payment tracking"}</h2>
             <PaymentForm ticketId={ticket.id} agentId={submittedReports[0].agentId} />
           </section>
         )}

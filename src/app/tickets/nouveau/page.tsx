@@ -26,7 +26,9 @@ export default async function NouveauTicketPage() {
       </div>
       <h1 className="text-xl font-bold text-zinc-900">{t(locale, "createTicket")}</h1>
       <p className="mt-1 text-sm text-zinc-500">
-        Le numéro est généré automatiquement (format SAP-AAAA-NNNN) et le ticket est enregistré en base MySQL.
+        {locale === "fr"
+          ? "Le numéro est généré automatiquement (format SAP-AAAA-NNNN) et le ticket est enregistré en base MySQL."
+          : "The number is generated automatically (format SAP-YYYY-NNNN) and the ticket is saved in the MySQL database."}
       </p>
       <TicketForm locale={locale} />
     </main>

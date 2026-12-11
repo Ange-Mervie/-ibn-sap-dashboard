@@ -1,9 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useLocale } from "@/lib/locale-context";
 
 type N = { id: number; type: string; message: string; read: boolean; createdAt: string };
 
 export default function NotificationBell() {
+  const locale = useLocale();
   const [items, setItems] = useState<N[]>([]);
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -21,11 +23,11 @@ export default function NotificationBell() {
       </button>
       {open && (
         <div className="absolute right-0 mt-2 w-72 rounded-md border border-slate-200 bg-white p-2 shadow-lg">
-          {items.length === 0 && <p className="text-sm text-slate-500">Aucune notification</p>}
+          {items.length === 0 && <p className="text-sm text-slate-500">{locale === "fr" ? "Aucune notification" : "No notification"}</p>}
           {items.map((n) => (
             <div key={n.id} className={`mb-1 rounded p-2 text-sm ${n.read ? "text-slate-400" : "text-slate-800"}`}>
               <p>{n.message}</p>
-              {!n.read && <button onClick={() => markRead(n.id)} className="text-xs text-blue-600">Marquer lu</button>}
+              {!n.read && <button onClick={() => markRead(n.id)} className="text-xs text-blue-600">{locale === "fr" ? "Marquer lu" : "Mark read"}</button>}
             </div>
           ))}
         </div>

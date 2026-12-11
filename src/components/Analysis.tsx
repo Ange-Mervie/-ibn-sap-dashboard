@@ -1,41 +1,112 @@
 "use client";
 
 import { useMemo } from "react";
-import { AlertTriangle, CheckCircle2, XCircle } from "lucide-react";
-import type { Issue, IssueData, Filters, DimKey } from "@/lib/issues";
+import type { Issue, Filters, DimKey } from "@/lib/issues";
 import { isOpen, ageDays, resolutionDays, countBy, PRIORITIES } from "@/lib/issues";
+import { useLocale } from "@/lib/locale-context";
 import { Panel, ChartBox, CountBars, HorizontalBars, StatusPie, PAYMENT_COLORS, PRIORITY_COLORS } from "./Charts";
 import SectionHeader from "./SectionHeader";
 
-// Distribution des délais de résolution (en jours)
 const DELAY_BUCKETS = [
-  { label: "0-3 j", min: 0, max: 3 },
-  { label: "4-7 j", min: 4, max: 7 },
-  { label: "8-14 j", min: 8, max: 14 },
-  { label: "15-30 j", min: 15, max: 30 },
-  { label: "> 30 j", min: 31, max: Infinity },
+  { label: { fr: "0-3 j", en: "0-3 d" }, min: 0, max: 3 },
+  { label: { fr: "4-7 j", en: "4-7 d" }, min: 4, max: 7 },
+  { label: { fr: "8-14 j", en: "8-14 d" }, min: 8, max: 14 },
+  { label: { fr: "15-30 j", en: "15-30 d" }, min: 15, max: 30 },
+  { label: { fr: "> 30 j", en: "> 30 d" }, min: 31, max: Infinity },
 ];
+
+const TXT = {
+  fr: {
+    headerTitle: "Analyse et performance",
+    headerSubtitle: "Délais, ancienneté, paiement et répartition des incidents",
+    avgDelay: "Délai moyen de résolution",
+    days: "jours",
+    notComputable: "Non calculable",
+    validDates: (a: number, b: number) => `${a}/${b} tickets avec dates valides`,
+    maxDelay: "Délai maximal observé",
+    amongClosed: "Parmi les tickets clôturés",
+    oldestOpen: "Ouverts les plus anciens",
+    ticketNo: "Ticket n°",
+    blockedWaiting: "Bloqués / en attente",
+    blockedList: "Blocked, On Hold, waiting for Customer",
+    resolutionTitle: "Délais de résolution (uniquement tickets avec dates valides)",
+    noDelay: "Aucun délai calculable : dates de clôture manquantes ou invalides.",
+    paymentTitle: "Statuts de paiement (cliquez pour filtrer)",
+    paymentNote: "INVOICED ≠ PAID : facturé ne signifie pas payé.",
+    notSpecified: "Non renseigné",
+    oldestTitle: "Tickets les plus anciens encore ouverts",
+    noOpen: "Aucun ticket ouvert pour ces filtres.",
+    blockedTitle: "Tickets bloqués ou en attente",
+    noBlocked: "Aucun ticket bloqué ou en attente.",
+    openSince: "ouvert le",
+    moduleNotSet: "module non renseigné",
+    priorityTitle: "Répartition des priorités (cliquez pour filtrer)",
+    moduleTitle: "Incidents par module SAP (cliquez pour filtrer)",
+    managerAgeing: "Ancienneté des incidents (récents / à surveiller / en retard)",
+    managerAgent: "Tickets en cours par consultant responsable",
+    consultantStatus: "Mes tickets par statut",
+    consultantPeriod: "Mes interventions réalisées par période",
+    ageingLess30: "Moins de 30 j",
+    ageing30to90: "De 30 à 90 j",
+    ageingMore90: "Plus de 90 j",
+    unassigned: "Non assigné",
+  },
+  en: {
+    headerTitle: "Analysis & performance",
+    headerSubtitle: "Delays, ageing, payment and incident distribution",
+    avgDelay: "Average resolution time",
+    days: "days",
+    notComputable: "Not computable",
+    validDates: (a: number, b: number) => `${a}/${b} tickets with valid dates`,
+    maxDelay: "Maximum observed delay",
+    amongClosed: "Among closed tickets",
+    oldestOpen: "Oldest open tickets",
+    ticketNo: "Ticket #",
+    blockedWaiting: "Blocked / waiting",
+    blockedList: "Blocked, On Hold, waiting for Customer",
+    resolutionTitle: "Resolution times (valid dates only)",
+    noDelay: "No computable delay: missing or invalid closing dates.",
+    paymentTitle: "Payment statuses (click to filter)",
+    paymentNote: "INVOICED ≠ PAID: invoiced does not mean paid.",
+    notSpecified: "Not specified",
+    oldestTitle: "Oldest tickets still open",
+    noOpen: "No open ticket for these filters.",
+    blockedTitle: "Blocked or waiting tickets",
+    noBlocked: "No blocked or waiting ticket.",
+    openSince: "opened on",
+    moduleNotSet: "module not set",
+    priorityTitle: "Priority breakdown (click to filter)",
+    moduleTitle: "Incidents by SAP module (click to filter)",
+    managerAgeing: "Incident ageing (recent / watch / overdue)",
+    managerAgent: "Open tickets by responsible consultant",
+    consultantStatus: "My tickets by status",
+    consultantPeriod: "My completed interventions by period",
+    ageingLess30: "Less than 30 d",
+    ageing30to90: "30 to 90 d",
+    ageingMore90: "More than 90 d",
+    unassigned: "Unassigned",
+  },
+} as const;
 
 export default function Analysis({
   issues,
-  controls,
   charts,
   filters,
   onToggle,
   role,
 }: {
   issues: Issue[];
-  controls: IssueData["controls"];
   // Données par graphique (chaque dimension exclue de son propre filtre)
   charts: { priority: Issue[]; module: Issue[]; payment: Issue[] };
   filters: Filters;
   onToggle: (dim: DimKey, value: string) => void;
   role?: string;
 }) {
+  const locale = useLocale();
+  const tx = TXT[locale];
   const isManager = role === "manager";
   const isConsultant = role === "consultant";
   const open = useMemo(() => issues.filter(isOpen), [issues]);
-  const closed = useMemo(() => issues.filter((i) => !isOpen(i)), [issues]);
 
   // Délais de résolution (uniquement calculables)
   const delays = useMemo(
@@ -48,10 +119,10 @@ export default function Analysis({
   const delayBuckets = useMemo(
     () =>
       DELAY_BUCKETS.map((b) => ({
-        name: b.label,
+        name: b.label[locale],
         value: delays.filter((d) => d >= b.min && d <= b.max).length,
       })),
-    [delays]
+    [delays, locale]
   );
 
   // Tickets les plus anciens encore ouverts
@@ -72,9 +143,9 @@ export default function Analysis({
 
   const managerAgeing = useMemo(() => {
     const buckets = [
-      { name: "Moins de 30 j", value: 0 },
-      { name: "De 30 a 90 j", value: 0 },
-      { name: "Plus de 90 j", value: 0 },
+      { name: tx.ageingLess30, value: 0 },
+      { name: tx.ageing30to90, value: 0 },
+      { name: tx.ageingMore90, value: 0 },
     ];
     for (const i of open) {
       const a = ageDays(i);
@@ -84,19 +155,19 @@ export default function Analysis({
       else buckets[2].value += 1;
     }
     return buckets;
-  }, [open]);
+  }, [open, tx]);
 
   const managerByAgent = useMemo(() => {
     const m = new Map<string, number>();
     for (const i of open) {
-      const key = i.assignee || "Non assigne";
+      const key = i.assignee || tx.unassigned;
       m.set(key, (m.get(key) ?? 0) + 1);
     }
     return [...m.entries()]
       .map(([name, value]) => ({ name, value }))
       .sort((a, b) => b.value - a.value)
       .slice(0, 8);
-  }, [open]);
+  }, [open, tx]);
 
   const agentByStatus = useMemo(() => countBy(issues, "status"), [issues]);
   const agentMonthlyClosed = useMemo(() => {
@@ -116,160 +187,90 @@ export default function Analysis({
   const paymentData = useMemo(() => {
     const withPay = countBy(charts.payment, "payment");
     return withPay.map((p) => ({
-      name: p.name === "(non renseigné)" ? "Non renseigné" : p.name,
+      name: p.name === "(non renseigné)" ? tx.notSpecified : p.name,
       value: p.value,
     }));
-  }, [charts.payment]);
-
-  // ================= POINTS D'ATTENTION =================
-  const alerts = useMemo(() => {
-    const criticalOpen = issues.filter((i) => isOpen(i) && i.priority === "Critical");
-    const blockedStatus = issues.filter((i) => isOpen(i) && i.status === "Blocked");
-    const waitingLong = issues.filter((i) => {
-      const a = ageDays(i);
-      return isOpen(i) && i.status === "waiting for Customer" && a !== null && a > 30;
-    });
-    const veryOld = open.filter((i) => {
-      const a = ageDays(i);
-      return a !== null && a > 90;
-    });
-    const longDelay = issues.filter((i) => {
-      const d = resolutionDays(i);
-      return d !== null && d > 30;
-    });
-    const closedNoPay = closed.filter((i) => !i.payment);
-    const noModule = issues.filter((i) => !i.module || i.module.toUpperCase() === "BLANK");
-
-    return [
-      {
-        severity: "critique" as const,
-        title: "Tickets Critical encore ouverts",
-        rule: "Règle : Priority = Critical ET statut ≠ Closed",
-        items: criticalOpen,
-      },
-      {
-        severity: "critique" as const,
-        title: "Tickets bloqués",
-        rule: "Règle : statut = Blocked",
-        items: blockedStatus,
-      },
-      {
-        severity: "attention" as const,
-        title: "En attente client depuis plus de 30 jours",
-        rule: "Règle : statut = waiting for Customer ET ancienneté > 30 jours",
-        items: waitingLong,
-      },
-      {
-        severity: "attention" as const,
-        title: "Ouverts depuis plus de 90 jours",
-        rule: "Règle : statut ≠ Closed ET (date du jour − open Date) > 90 jours",
-        items: veryOld,
-      },
-      {
-        severity: "attention" as const,
-        title: "Délai de résolution supérieur à 30 jours",
-        rule: "Règle : Close Date − Open Date > 30 jours (sur tickets clôturés)",
-        items: longDelay,
-      },
-      {
-        severity: "info" as const,
-        title: "Clôturés sans statut de paiement",
-        rule: "Règle : statut = Closed ET Payment status vide (≠ payé, à suivre)",
-        items: closedNoPay,
-      },
-      {
-        severity: "info" as const,
-        title: "Tickets sans module SAP valide",
-        rule: "Règle : SAP module vide ou valeur « BLANK »",
-        items: noModule,
-      },
-    ];
-  }, [issues, open, closed]);
-
-  const severityStyle = {
-    critique: { bg: "bg-red-50", border: "border-red-200", text: "text-red-700", dot: "bg-red-500" },
-    attention: { bg: "bg-amber-50", border: "border-amber-200", text: "text-amber-700", dot: "bg-amber-500" },
-    info: { bg: "bg-blue-50", border: "border-blue-200", text: "text-blue-700", dot: "bg-blue-500" },
-  };
+  }, [charts.payment, tx]);
 
   return (
     <div>
       <SectionHeader
-        title="Analyse et performance"
-        subtitle="Délais, ancienneté, paiement et points d'attention justifiés par des règles explicites"
+        title={tx.headerTitle}
+        subtitle={tx.headerSubtitle}
       />
 
       {/* KPI secondaires */}
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Panel>
-          <p className="text-xs text-zinc-500">Délai moyen de résolution</p>
-          <p className="mt-1 text-xl font-bold text-zinc-900">{avg !== null ? `${avg.toFixed(1)} jours` : "Non calculable"}</p>
-          <p className="mt-1 text-[11px] text-zinc-400">{delays.length}/{issues.length} tickets avec dates valides</p>
+          <p className="text-xs text-zinc-500">{tx.avgDelay}</p>
+          <p className="mt-1 text-xl font-bold text-zinc-900">{avg !== null ? `${avg.toFixed(1)} ${tx.days}` : tx.notComputable}</p>
+          <p className="mt-1 text-[11px] text-zinc-400">{tx.validDates(delays.length, issues.length)}</p>
         </Panel>
         <Panel>
-          <p className="text-xs text-zinc-500">Délai maximal observé</p>
-          <p className="mt-1 text-xl font-bold text-zinc-900">{max !== null ? `${max} jours` : "—"}</p>
-          <p className="mt-1 text-[11px] text-zinc-400">Parmi les tickets clôturés</p>
+          <p className="text-xs text-zinc-500">{tx.maxDelay}</p>
+          <p className="mt-1 text-xl font-bold text-zinc-900">{max !== null ? `${max} ${tx.days}` : "—"}</p>
+          <p className="mt-1 text-[11px] text-zinc-400">{tx.amongClosed}</p>
         </Panel>
         <Panel>
-          <p className="text-xs text-zinc-500">Ouverts les plus anciens</p>
-          <p className="mt-1 text-xl font-bold text-red-600">{oldestOpen.length ? `${ageDays(oldestOpen[0])} jours` : "—"}</p>
-          <p className="mt-1 text-[11px] text-zinc-400">Ticket n° {oldestOpen[0]?.id || "—"}</p>
+          <p className="text-xs text-zinc-500">{tx.oldestOpen}</p>
+          <p className="mt-1 text-xl font-bold text-red-600">{oldestOpen.length ? `${ageDays(oldestOpen[0])} ${tx.days}` : "—"}</p>
+          <p className="mt-1 text-[11px] text-zinc-400">{tx.ticketNo} {oldestOpen[0]?.id || "—"}</p>
         </Panel>
         <Panel>
-          <p className="text-xs text-zinc-500">Bloqués / en attente</p>
+          <p className="text-xs text-zinc-500">{tx.blockedWaiting}</p>
           <p className="mt-1 text-xl font-bold text-orange-600">{blocked.length}</p>
-          <p className="mt-1 text-[11px] text-zinc-400">Blocked, On Hold, waiting for Customer</p>
+          <p className="mt-1 text-[11px] text-zinc-400">{tx.blockedList}</p>
         </Panel>
       </div>
 
       {/* Graphiques */}
       <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Panel title="Délais de résolution (uniquement tickets avec dates valides)">
+        <Panel title={tx.resolutionTitle}>
           {delays.length ? (
             <CountBars data={delayBuckets} color="#2563eb" />
           ) : (
             <p className="py-10 text-center text-sm text-zinc-400">
-              Aucun délai calculable : dates de clôture manquantes ou invalides.
+              {tx.noDelay}
             </p>
           )}
         </Panel>
 
-        <Panel title="Statuts de paiement (cliquez pour filtrer)">
+        <Panel title={tx.paymentTitle}>
           <ChartBox id="a-payment" data={paymentData}>
             <CountBars
               data={paymentData}
               color={(n) => PAYMENT_COLORS[n] || "#cbd5e1"}
-              order={["PAID", "INVOICED", "NOT INVOICED", "Non renseigné"]}
+              order={["PAID", "INVOICED", "NOT INVOICED", tx.notSpecified]}
               dim="payment"
               active={filters.payment}
               onSelect={onToggle}
             />
           </ChartBox>
           <p className="mt-2 text-xs text-zinc-400">
-            INVOICED ≠ PAID : facturé ne signifie pas payé.
+            {tx.paymentNote}
           </p>
         </Panel>
       </div>
 
-      <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Panel title="Tickets les plus anciens encore ouverts">
+      {!isManager ? (
+        <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <Panel title={tx.oldestTitle}>
           {oldestOpen.length === 0 ? (
-            <p className="py-8 text-center text-sm text-zinc-400">Aucun ticket ouvert pour ces filtres.</p>
+            <p className="py-8 text-center text-sm text-zinc-400">{tx.noOpen}</p>
           ) : (
             <ul className="divide-y divide-zinc-100">
               {oldestOpen.map((i) => (
                 <li key={i.id} className="flex items-center justify-between gap-3 py-2.5">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium text-zinc-800" title={i.description}>
-                      n° {i.id} — {i.description}
+                      #{i.id} — {i.description}
                     </p>
                     <p className="text-xs text-zinc-500">
-                      {i.status} · {i.priority} · {i.module || "module non renseigné"} · ouvert le {i.openDate}
+                      {i.status} · {i.priority} · {i.module || tx.moduleNotSet} · {tx.openSince} {i.openDate}
                     </p>
                   </div>
                   <span className="shrink-0 rounded bg-red-50 px-2 py-1 text-xs font-semibold text-red-700">
-                    {ageDays(i)} j
+                    {ageDays(i)} {locale === "fr" ? "j" : "d"}
                   </span>
                 </li>
               ))}
@@ -277,9 +278,9 @@ export default function Analysis({
           )}
         </Panel>
 
-        <Panel title="Tickets bloqués ou en attente">
+        <Panel title={tx.blockedTitle}>
           {blocked.length === 0 ? (
-            <p className="py-8 text-center text-sm text-zinc-400">Aucun ticket bloqué ou en attente.</p>
+            <p className="py-8 text-center text-sm text-zinc-400">{tx.noBlocked}</p>
           ) : (
             <ul className="divide-y divide-zinc-100">
               {blocked.slice(0, 8).map((i) => (
@@ -300,11 +301,12 @@ export default function Analysis({
             </ul>
           )}
         </Panel>
-      </div>
+        </div>
+      ) : null}
 
       {/* Repartition par priorite / module — cliquables et synchronisés */}
       <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Panel title="Répartition des priorités (cliquez pour filtrer)">
+        <Panel title={tx.priorityTitle}>
           <ChartBox id="a-priority" data={countBy(charts.priority, "priority")}>
             <CountBars
               data={countBy(charts.priority, "priority")}
@@ -316,7 +318,7 @@ export default function Analysis({
             />
           </ChartBox>
         </Panel>
-        <Panel title="Incidents par module SAP (cliquez pour filtrer)">
+        <Panel title={tx.moduleTitle}>
           <ChartBox id="a-module" data={countBy(charts.module, "module")}>
             <HorizontalBars
               data={countBy(charts.module, "module")}
@@ -331,10 +333,10 @@ export default function Analysis({
 
       {isManager ? (
         <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <Panel title="Ancienneté des incidents (récents / à surveiller / en retard)">
+          <Panel title={tx.managerAgeing}>
             <CountBars data={managerAgeing} color="#2563eb" />
           </Panel>
-          <Panel title="Tickets en cours par consultant responsable">
+          <Panel title={tx.managerAgent}>
             <HorizontalBars data={managerByAgent} color="#2563eb" />
           </Panel>
         </div>
@@ -342,64 +344,14 @@ export default function Analysis({
 
       {isConsultant ? (
         <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <Panel title="Mes tickets par statut">
+          <Panel title={tx.consultantStatus}>
             <StatusPie data={agentByStatus} />
           </Panel>
-          <Panel title="Mes interventions réalisées par période">
+          <Panel title={tx.consultantPeriod}>
             <CountBars data={agentMonthlyClosed} color="#2563eb" />
           </Panel>
         </div>
       ) : null}
-
-      {/* ============ POINTS D'ATTENTION ============ */}
-      <h3 className="mb-3 flex items-center gap-2 text-base font-bold text-zinc-900">
-        <AlertTriangle size={18} className="text-amber-500" /> Points d&apos;attention
-      </h3>
-      <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
-        {alerts.map((a) => {
-          const style = severityStyle[a.severity];
-          const ids = a.items.slice(0, 6).map((i) => i.id);
-          return (
-            <div key={a.title} className={`rounded-lg border ${style.border} ${style.bg} p-4`}>
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className={`h-2 w-2 rounded-full ${style.dot}`} />
-                  <p className={`text-sm font-semibold ${style.text}`}>{a.title}</p>
-                </div>
-                <span className={`text-lg font-bold ${style.text}`}>{a.items.length}</span>
-              </div>
-              <p className="mt-1.5 text-xs text-zinc-600">{a.rule}</p>
-              {a.items.length > 0 && (
-                <p className="mt-2 font-mono text-xs text-zinc-500">
-                  Tickets : {ids.join(", ")}
-                  {a.items.length > 6 ? ` +${a.items.length - 6} autres` : ""}
-                </p>
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      {/* ============ CONTRÔLES DES DONNÉES ============ */}
-      <Panel title="Contrôles qualité des données">
-        <ul className="space-y-2">
-          {controls.map((c) => (
-            <li key={c.label} className="flex items-start gap-2 text-sm">
-              {c.ok ? (
-                <CheckCircle2 size={15} className="mt-0.5 shrink-0 text-green-600" />
-              ) : (
-                <XCircle size={15} className="mt-0.5 shrink-0 text-amber-600" />
-              )}
-              <span className="text-zinc-700">{c.label}</span>
-              <span className="ml-auto text-right text-xs text-zinc-500">{c.detail}</span>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-3 border-t border-zinc-100 pt-3 text-xs text-zinc-400">
-          Les écarts sont signalés, jamais masqués. Les lignes de résumé du classeur sont exclues des
-          calculs détaillés et servent uniquement à la vérification.
-        </p>
-      </Panel>
     </div>
   );
 }

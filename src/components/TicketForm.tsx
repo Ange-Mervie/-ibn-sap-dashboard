@@ -54,10 +54,10 @@ export default function TicketForm({ locale }: TicketFormProps) {
       setErrors(
         Array.isArray(body.errors) && body.errors.length
           ? body.errors
-          : [body.error || `Erreur ${res.status} : enregistrement impossible.`]
+          : [body.error || (locale === "fr" ? `Erreur ${res.status} : enregistrement impossible.` : `Error ${res.status}: saving failed.`)]
       );
     } catch {
-      setErrors(["Impossible de contacter le serveur. Réessayez."]);
+      setErrors([locale === "fr" ? "Impossible de contacter le serveur. Réessayez." : "Unable to contact the server. Please try again."]);
     } finally {
       setSaving(false);
     }
@@ -100,7 +100,7 @@ export default function TicketForm({ locale }: TicketFormProps) {
           className={field}
           value={form.description}
           onChange={(e) => set("description")(e.target.value)}
-          placeholder="Objet et détails de l'incident…"
+          placeholder={locale === "fr" ? "Objet et détails de l'incident…" : "Subject and details of the incident…"}
           required
         />
       </div>
@@ -134,7 +134,7 @@ export default function TicketForm({ locale }: TicketFormProps) {
             className={field}
             value={form.raisedBy}
             onChange={(e) => set("raisedBy")(e.target.value)}
-            placeholder="Nom du demandeur"
+            placeholder={locale === "fr" ? "Nom du demandeur" : "Requester name"}
             required
           />
         </div>
@@ -177,7 +177,7 @@ export default function TicketForm({ locale }: TicketFormProps) {
             className={field}
             value={form.instructions}
             onChange={(e) => set("instructions")(e.target.value)}
-            placeholder="Consignes pour le consultant…"
+            placeholder={locale === "fr" ? "Consignes pour le consultant…" : "Instructions for the consultant…"}
           />
         </div>
       </div>
