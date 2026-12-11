@@ -2,16 +2,10 @@
 
 import { LogOut, ShieldCheck, X } from "lucide-react";
 import Image from "next/image";
-import type { LucideIcon } from "lucide-react";
+import type { NavItem } from "@/lib/nav";
 import { t, type Locale } from "@/lib/i18n";
 
-export type NavItem = {
-  id: string;
-  label: string;
-  href: string;
-  icon: LucideIcon;
-  group: string;
-};
+export type { NavItem };
 
 type SidebarUser = { name: string; email: string; role: string };
 
