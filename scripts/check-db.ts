@@ -15,11 +15,12 @@ async function main() {
   const { loadIssueDataFromDb } = await import("../src/lib/loadDb");
 
   const rows = await db.select().from(tickets);
-  assert(rows.length >= 98, `au moins 98 tickets en base (obtenu ${rows.length})`);
+  assert(rows.length >= 7, `au moins 7 tickets en base (obtenu ${rows.length})`);
+  assert(rows.every((row) => row.source !== "excel"), "aucun ticket importé depuis Excel");
 
   const d = await loadIssueDataFromDb();
   assert(d.issues.length === rows.length, "loader DB = comptage SQL");
-  assert(d.issues.some((i) => i.id === "11"), "ticket Excel n° 11 présent");
+  assert(d.issues.some((i) => i.id === "SAP-2026-0129"), "ticket de test SAP-2026-0129 présent");
   assert(d.controls.length >= 8, `au moins 8 contrôles (obtenu ${d.controls.length})`);
   assert(d.source.startsWith("MySQL"), "source = MySQL");
 
