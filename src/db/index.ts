@@ -5,7 +5,7 @@ import * as schema from "./schema";
 
 const rawUrl = process.env.DATABASE_URL ?? "";
 const databaseUrl = rawUrl.replace(/\?.*$/, "");
-const useSsl = /aivencloud|ssl/i.test(rawUrl) || process.env.DB_SSL === "true";
+const useSsl = /aivencloud|tidbcloud|ssl/i.test(rawUrl) || process.env.DB_SSL === "true";
 
 const pool = mysql.createPool({
   uri: databaseUrl,
