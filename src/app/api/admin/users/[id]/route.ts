@@ -4,7 +4,7 @@
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { users, ROLES, type Role } from "@/db/schema";
-import { getSession, canAdmin } from "@/lib/auth";
+import { getSession, canAdmin, hashPassword } from "@/lib/auth";
 import { jsonError } from "@/lib/db";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -37,7 +37,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
   }
 
   const raw = body as Record<string, unknown>;
-  const updates: Partial<{ role: Role; active: boolean; name: string; domain: string }> = {};
+  const updates: Partial<{ role: Role; active: boolean; name: string; domain: string; passwordHash: string }> = {};
   const errors: string[] = [];
 
   if ("role" in raw) {
@@ -61,6 +61,12 @@ export async function PATCH(req: Request, { params }: Ctx) {
 
   if ("domain" in raw) {
     updates.domain = String(raw.domain).trim();
+  }
+
+  if ("password" in raw) {
+    const password = typeof raw.password === "string" ? raw.password : "";
+    if (password.length < 8) errors.push("Le mot de passe doit contenir au moins 8 caractères.");
+    else updates.passwordHash = await hashPassword(password);
   }
 
   if (errors.length > 0) return jsonError(400, "Données invalides.", errors);

@@ -44,6 +44,7 @@ const TXT = {
     disabled: "Désactivé",
     deactivate: "Désactiver",
     activate: "Activer",
+    resetPwd: "Mot de passe",
     delete: "Supprimer",
     noUsers: "Aucun compte utilisateur.",
     opRefused: (code: number) => `Opération refusée (HTTP ${code}).`,
@@ -54,6 +55,9 @@ const TXT = {
     deactivateConfirm: (name: string) => `Désactiver le compte de ${name} ?`,
     roleConfirm: (role: string, name: string) => `Attribuer le rôle ${role} à ${name} ?`,
     updateError: "Impossible de modifier ce compte.",
+    resetPrompt: (name: string) => `Nouveau mot de passe pour ${name} (8 caractères min.) :`,
+    resetShort: "Le mot de passe doit contenir au moins 8 caractères.",
+    resetDone: (name: string) => `Mot de passe de ${name} mis à jour.`,
     selfDelete: "Vous ne pouvez pas supprimer votre propre compte.",
     lastAdminDelete: "Impossible de supprimer le dernier administrateur actif.",
     deleteConfirm: (name: string, email: string) => `Supprimer définitivement le compte de ${name} (${email}) ?`,
@@ -86,6 +90,7 @@ const TXT = {
     disabled: "Disabled",
     deactivate: "Deactivate",
     activate: "Activate",
+    resetPwd: "Password",
     delete: "Delete",
     noUsers: "No user account.",
     opRefused: (code: number) => `Operation refused (HTTP ${code}).`,
@@ -96,6 +101,9 @@ const TXT = {
     deactivateConfirm: (name: string) => `Deactivate the account of ${name}?`,
     roleConfirm: (role: string, name: string) => `Assign the ${role} role to ${name}?`,
     updateError: "Unable to modify this account.",
+    resetPrompt: (name: string) => `New password for ${name} (min. 8 chars):`,
+    resetShort: "The password must contain at least 8 characters.",
+    resetDone: (name: string) => `Password updated for ${name}.`,
     selfDelete: "You cannot delete your own account.",
     lastAdminDelete: "The last active administrator cannot be deleted.",
     deleteConfirm: (name: string, email: string) => `Permanently delete the account of ${name} (${email})?`,
@@ -124,6 +132,7 @@ export default function UserManagementTable({
   const [role, setRole] = useState<Role>("consultant");
   const [busyId, setBusyId] = useState<number | "create" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const activeAdmins = users.filter((user) => user.active && user.role === "admin").length;
 
   async function send(url: string, method: "POST" | "PATCH" | "DELETE", payload?: unknown) {
@@ -144,6 +153,7 @@ export default function UserManagementTable({
     if (role === "admin" && !window.confirm(tx.createConfirm(email))) return;
     setBusyId("create");
     setError(null);
+    setNotice(null);
     try {
       await send("/api/admin/users", "POST", { name, email, password, role, domain });
       setName("");
@@ -172,9 +182,30 @@ export default function UserManagementTable({
 
     setBusyId(user.id);
     setError(null);
+    setNotice(null);
     try {
       await send(`/api/admin/users/${user.id}`, "PATCH", updates);
       router.refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : tx.updateError);
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function resetPassword(user: ManagedUser) {
+    const password = window.prompt(tx.resetPrompt(user.name));
+    if (password === null) return;
+    if (password.length < 8) {
+      setError(tx.resetShort);
+      return;
+    }
+    setBusyId(user.id);
+    setError(null);
+    setNotice(null);
+    try {
+      await send(`/api/admin/users/${user.id}`, "PATCH", { password });
+      setNotice(tx.resetDone(user.name));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : tx.updateError);
     } finally {
@@ -195,6 +226,7 @@ export default function UserManagementTable({
 
     setBusyId(user.id);
     setError(null);
+    setNotice(null);
     try {
       await send(`/api/admin/users/${user.id}`, "DELETE");
       router.refresh();
@@ -240,6 +272,7 @@ export default function UserManagementTable({
       </section>
 
       {error && <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+      {notice && <p role="status" className="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{notice}</p>}
 
       <section className="overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm">
         <div className="border-b border-zinc-200 px-5 py-4 sm:px-6">
@@ -291,6 +324,9 @@ export default function UserManagementTable({
                       <div className="flex items-center gap-2">
                         <button type="button" disabled={busy || isCurrentUser || isLastActiveAdmin} onClick={() => void updateUser(user, { active: !user.active })} className="rounded-md border border-zinc-300 px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-40">
                           {user.active ? tx.deactivate : tx.activate}
+                        </button>
+                        <button type="button" disabled={busy} onClick={() => void resetPassword(user)} className="rounded-md border border-blue-200 px-2.5 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-40">
+                          {tx.resetPwd}
                         </button>
                         <button type="button" disabled={busy || isCurrentUser || isLastActiveAdmin} onClick={() => void deleteUser(user)} className="rounded-md border border-red-200 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40">
                           {tx.delete}
