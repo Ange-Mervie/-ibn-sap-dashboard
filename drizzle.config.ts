@@ -13,6 +13,6 @@ export default defineConfig({
   out: "./drizzle",
   dbCredentials: {
     url: databaseUrl,
-    ssl: useSsl ? { minVersion: "TLSv1.2", rejectUnauthorized: true } : undefined,
+    ...(useSsl ? { ssl: { rejectUnauthorized: true } } : {}),
   },
 });
