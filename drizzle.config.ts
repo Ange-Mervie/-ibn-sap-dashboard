@@ -3,13 +3,16 @@ import { loadEnvConfig } from "@next/env";
 
 loadEnvConfig(process.cwd());
 
-// Configuration drizzle-kit — dialect MySQL, schéma partagé.
-// Charger l'environnement Next.js pour les commandes Drizzle hors runtime Next.
+const rawUrl = process.env.DATABASE_URL ?? "";
+const databaseUrl = rawUrl.replace(/\?.*$/, "");
+const useSsl = /tidbcloud|aivencloud/i.test(rawUrl) || process.env.DB_SSL === "true";
+
 export default defineConfig({
   dialect: "mysql",
   schema: "./src/db/schema.ts",
   out: "./drizzle",
   dbCredentials: {
-    url: process.env.DATABASE_URL as string,
+    url: databaseUrl,
+    ssl: useSsl ? { minVersion: "TLSv1.2", rejectUnauthorized: true } : undefined,
   },
 });
